@@ -1,5 +1,4 @@
 
-
 class ItemType:
     def __init__(self, title, author, publisher, type, release_date, genres):
         self.title = title
@@ -8,3 +7,13 @@ class ItemType:
         self.type = type
         self.release_date = release_date
         self.genres = genres
+
+
+class User:
+    def __init__(self, user_name : str, user_email : str, user_status : str, current_loans, hold_history, loan_history):
+        self.user_name : str = user_name
+        self.user_email : str = user_email
+        self.user_status : str = user_status
+        self.current_loans = current_loans
+        self.hold_history = hold_history
+        self.loan_history = loan_history

@@ -1,18 +1,8 @@
-from ctypes import alignment
 from PyQt6 import QtCore, QtWidgets, QtGui
 from PyQt6.QtWidgets import QGridLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
+from custom_widgets import ClickableLabel
 from sql_executor import SQLResult
-
-class ClickableLabel(QLabel):
-    clicked = QtCore.pyqtSignal()
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-    
-    def mouseReleaseEvent(self, event):
-        if event.button() == QtCore.Qt.MouseButton.LeftButton:
-            self.clicked.emit()
 
 
 class Table(QWidget):

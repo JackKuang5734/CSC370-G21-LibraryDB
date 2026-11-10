@@ -1,7 +1,7 @@
 import mysql.connector
 from mysql.connector import Error
 
-from data_objects import ItemType
+from data_objects import ItemType, User
 
 
 class SQLResult():
@@ -265,6 +265,32 @@ WHERE u.user_id = {user_id}
 ORDER BY l.checkout_date DESC
 """
 
+
+
+    # Cleaned up queries:
+
+
+    # Get all the currently active loans for a specific user 
+
+    CURRENT_USER_LOANS = """
+SELECT
+    LEFT(it.item_title, 150),
+    loc.location_name,
+    l.checkout_date,
+    l.due_date
+FROM Loan l
+JOIN Item i
+ON (l.item_id = i.item_id)
+JOIN ItemType it
+ON (i.item_type_id = it.item_type_id)
+JOIN User u 
+ON (l.user_id = u.user_id)
+JOIN Location loc
+ON (l.location_id = loc.location_id)
+WHERE u.user_id = {user_id} AND l.loan_status = 'OnLoan'
+ORDER BY l.checkout_date DESC
+"""
+
     def __init__(self):
 
         # If you don't want to used a connection info document, you can uncomment this, replace the strings with the information,
@@ -326,7 +352,8 @@ ORDER BY l.checkout_date DESC
     def get_users(self) -> SQLResult:
         header = ("Username", "User Email", "User Status")
         rows = self.query("SELECT user_name, user_email, user_status FROM User")
-        return SQLResult(header, rows)
+        ids = self.query("SELECT user_id, NULL, NULL FROM User")
+        return SQLResult(header, rows, ids)
 
     def get_holds(self) -> SQLResult:
         header = ("User", "Title", "Location", "#", "Status", "Created", "Expires")
@@ -426,4 +453,20 @@ ORDER BY l.checkout_date DESC
             data[3],
             data[4],
             [t[0] for t in genre_data]
+        )
+
+
+    def get_user_info(self, user_id) -> User:
+        user_data = self.query(f"SELECT user_name, user_email, user_status FROM User WHERE user_id = {str(user_id)}")[0]
+
+        current_loan_data = self.query(SQLExecutor.CURRENT_USER_LOANS.replace("{user_id}", str(user_id)))
+        current_loan_header = ("Item Title", "Location", "Checkout Date", "Due Date")
+
+        return User(
+            user_data[0],
+            user_data[1],
+            user_data[2],
+            SQLResult(current_loan_header, current_loan_data),
+            None,
+            None
         )
