@@ -49,16 +49,23 @@ class UserScreen(QWidget):
 
         self.user_status_label = QLabel("User Status")
 
-        self.current_loans_widget = CollapsableWidget("Current Loans (X)")
+        self.current_loans_widget = CollapsableWidget("Current Loans (X):")
         current_loans_layout = QVBoxLayout()
         self.loan_table = Table()
         current_loans_layout.addWidget(self.loan_table)
         self.current_loans_widget.set_content_layout(current_loans_layout)
+
+        self.current_holds_widget = CollapsableWidget("Current Holds (X):")
+        current_holds_layout = QVBoxLayout()
+        self.hold_table = Table()
+        current_holds_layout.addWidget(self.hold_table)
+        self.current_holds_widget.set_content_layout(current_holds_layout)
         
         main_layout.addWidget(self.user_name_label)
         main_layout.addWidget(self.user_email_label)
         main_layout.addWidget(self.user_status_label)
         main_layout.addWidget(self.current_loans_widget)
+        main_layout.addWidget(self.current_holds_widget)
 
         main_layout.addStretch()
 
@@ -76,6 +83,15 @@ class UserScreen(QWidget):
             self.loan_table.grid.addWidget(
                 QLabel("No current loans"), 
                 1, 0, 2, len(user.current_loans.header), 
+                Qt.AlignmentFlag.AlignCenter
+            )
+        
+        self.current_holds_widget.set_text(f"Current Holds ({len(user.current_holds.rows)}):")
+        self.hold_table.display(user.current_holds)
+        if len(user.current_holds.rows) == 0:
+            self.hold_table.grid.addWidget(
+                QLabel("No current holds"),
+                1, 0, 2, len(user.current_holds.header),
                 Qt.AlignmentFlag.AlignCenter
             )
         

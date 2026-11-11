@@ -21,11 +21,9 @@ class CollapsableWidget(QWidget):
         self.toggle.clicked.connect(self.on_clicked)
         self.toggle.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
 
-        
-        self.checked = True
-
         self.content = QScrollArea()
         self.content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.content.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         
         self.content.setMaximumHeight(0)
         self.content.setMinimumHeight(0)
@@ -39,16 +37,30 @@ class CollapsableWidget(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.addWidget(self.toggle)
         main_layout.addWidget(self.content)
+        
+        self.is_open = False
+        self.close()
     
+    def open(self):
+        self.content.setMaximumHeight(self.content.widget().sizeHint().height())
+
+    def close(self):
+        self.content.setMaximumHeight(0)
+
+
     def on_clicked(self):
-        self.checked = not self.checked
+        self.is_open = not self.is_open
+        if self.is_open:
+            self.open()
+        else:
+            self.close()
 
-        content_height = self.content.widget().sizeHint().height()
+        # content_height = self.content.widget().sizeHint().height()
 
-        self.animation.stop()
-        self.animation.setStartValue(self.content.maximumHeight())
-        self.animation.setEndValue(0 if self.checked else content_height)
-        self.animation.start()
+        # self.animation.stop()
+        # self.animation.setStartValue(self.content.maximumHeight())
+        # self.animation.setEndValue(0 if self.is_open else content_height)
+        # self.animation.start()
     
     def set_text(self, text):
         self.toggle.setText(text)

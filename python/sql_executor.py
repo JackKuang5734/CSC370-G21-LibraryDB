@@ -291,6 +291,23 @@ WHERE u.user_id = {user_id} AND l.loan_status = 'OnLoan'
 ORDER BY l.checkout_date DESC
 """
 
+    CURRENT_USER_HOLDS = """
+SELECT
+    LEFT(it.item_title, 150),
+    l.location_name,
+    h.queue_number,
+    h.hold_created_date
+FROM Hold h
+JOIN ItemType it
+ON (h.item_type_id = it.item_type_id)
+JOIN User u 
+ON (h.user_id = u.user_id)
+JOIN Location l
+ON (h.location_id = l.location_id)
+WHERE u.user_id = {user_id} AND h.hold_status = 'Waiting'
+ORDER BY h.hold_created_date DESC
+"""
+
     def __init__(self):
 
         # If you don't want to used a connection info document, you can uncomment this, replace the strings with the information,
@@ -462,11 +479,15 @@ ORDER BY l.checkout_date DESC
         current_loan_data = self.query(SQLExecutor.CURRENT_USER_LOANS.replace("{user_id}", str(user_id)))
         current_loan_header = ("Item Title", "Location", "Checkout Date", "Due Date")
 
+        current_hold_data = self.query(SQLExecutor.CURRENT_USER_HOLDS.replace("{user_id}", str(user_id)))
+        current_hold_header = ("Item Title", "Location", "Queue Position", "Creation Date")
+
         return User(
             user_data[0],
             user_data[1],
             user_data[2],
             SQLResult(current_loan_header, current_loan_data),
+            SQLResult(current_hold_header, current_hold_data),
             None,
             None
         )
