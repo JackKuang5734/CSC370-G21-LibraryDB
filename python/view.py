@@ -1,7 +1,6 @@
-import re
 from menu import Menu
-from PyQt6.QtWidgets import QLabel, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
-from screen import ItemInfomationScreen, SearchScreen, UserScreen
+from PyQt6.QtWidgets import QScrollArea, QStackedWidget, QVBoxLayout, QWidget
+from screen import ItemTypeScreen, SearchScreen, UserScreen
 from sql_executor import SQLExecutor, SQLResult
 from table import Table
 
@@ -35,36 +34,36 @@ class MainView(QWidget):
         self.main_menu.add_button("User Loans", self.display_user_loan_history)
         self.main_menu.add_button("User Holds", self.display_user_hold_history)
 
-        # self.main_menu.add_button("User Holds", self.display_user_holds)
-        # self.main_menu.add_button("Holds", self.display_holds)
-        # self.main_menu.add_button("Loans", self.display_loans)
-        # self.main_menu.add_button("Items", self.display_items)
-        # self.main_menu.add_button("Item Types", self.display_item_types)
-        # self.main_menu.add_button("Locations", self.display_locations)
-        # self.main_menu.add_button("Genres", self.display_genres)
-        
         self.stacked_widget = QStackedWidget()
 
+
+        table_scroll_area = QScrollArea()
         self.table : Table = Table()
-        self.item_type_screen = ItemInfomationScreen(self)
+        table_scroll_area.setWidget(self.table)
+        table_scroll_area.setWidgetResizable(True)
+
+        self.item_type_screen = ItemTypeScreen(self)
+        
         self.search_screen : SearchScreen = SearchScreen(self)
+        
         self.user_screen : UserScreen = UserScreen(self)
+
 
         self.layout().addWidget(self.main_menu)
         self.layout().addWidget(self.stacked_widget)
 
-        self.stacked_widget.insertWidget(self.__class__.GENERAL_DATA, self.table)
+        self.stacked_widget.insertWidget(self.__class__.GENERAL_DATA, table_scroll_area)
         self.stacked_widget.insertWidget(self.__class__.ITEM_DETAILS, self.item_type_screen)
         self.stacked_widget.insertWidget(self.__class__.SEARCH, self.search_screen)
         self.stacked_widget.insertWidget(self.__class__.USER, self.user_screen)
 
         self.stacked_widget.setCurrentIndex(self.__class__.GENERAL_DATA)
-        # self.stacked_widget.setCurrentIndex(self.__class__.USER)
+        # self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
 
     
     def display_users(self):
         result = self.sql.get_users()
-        result.link_columns((self.display_user,))
+        result["Username"] = self.display_user
         self.display_general_data(result)
 
     def display_holds(self):
@@ -129,12 +128,18 @@ class MainView(QWidget):
         self.display_search()
         self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_holds(id)))
 
-    def display_item_type(self, id):
-        self.item_type_screen.display_item(self.sql.get_item_type_info(str(id)))
+    def display_item_type(self, item_type_id):
+        item_type_info = self.sql.get_item_type_info(str(item_type_id))
+        # TODO: Link stuff here
+        self.item_type_screen.display_item_type(item_type_info)
         self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
 
     def display_user(self, user_id):
-        self.user_screen.display_user(self.sql.get_user_info(user_id))
+        user_info = self.sql.get_user_info(user_id)
+        # TODO: Link stuff here
+        user_info.current_holds["Item Title"] = self.display_item_type
+        user_info.past_holds["Item Title"] = self.display_item_type
+        self.user_screen.display_user(user_info)
         self.stacked_widget.setCurrentIndex(self.__class__.USER)
 
     def display_general_data(self, sql_result : SQLResult|None = None):

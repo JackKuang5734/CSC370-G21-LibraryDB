@@ -14,6 +14,29 @@ class SQLResult():
     def link_columns(self, links : tuple):
         self.links = links
 
+
+class LinkableSQLResult():
+    def __init__(self, header : tuple, rows : list[tuple]):
+        self.header = dict.fromkeys(header)
+        self.all_data = rows
+        self.rows = []
+        self.id_rows = []
+
+        for data in rows:
+            self.id_rows.append(tuple([x for i, x in enumerate(data) if i % 2 == 0]))
+            self.rows.append(tuple([x for i, x in enumerate(data) if i % 2 == 1]))
+    
+    def __getitem__(self, index):
+        return self.header[index]
+    
+    def __setitem__(self, index, value):
+        if index in self.header:
+            self.header[index] = value
+
+    # def link(self, column, function):
+    #     if column in self.header:
+    #         self.header[column] = function
+
 class SQLExecutor():
 
     LOCATION_ITEM_QUERY = """
@@ -269,15 +292,25 @@ ORDER BY l.checkout_date DESC
 
     # Cleaned up queries:
 
+    # Select all users in the database. Links user name to the user id
+    USER_QUERY = """
+SELECT
+    NULL,       ROW_NUMBER() OVER(),
+    user_id,    user_name, 
+    NULL,       user_email, 
+    NULL,       user_status 
+FROM User
+"""
+
 
     # Get all the currently active loans for a specific user 
-
     CURRENT_USER_LOANS = """
 SELECT
-    LEFT(it.item_title, 150),
-    loc.location_name,
-    l.checkout_date,
-    l.due_date
+    l.loan_id,          ROW_NUMBER() OVER(ORDER BY l.checkout_date DESC),
+    i.item_id,          LEFT(it.item_title, 150),
+    loc.location_id,    loc.location_name,
+    NULL,               l.checkout_date,
+    NULL,               l.due_date
 FROM Loan l
 JOIN Item i
 ON (l.item_id = i.item_id)
@@ -291,12 +324,14 @@ WHERE u.user_id = {user_id} AND l.loan_status = 'OnLoan'
 ORDER BY l.checkout_date DESC
 """
 
+    # Get all currently active holds for a specific user
     CURRENT_USER_HOLDS = """
 SELECT
-    LEFT(it.item_title, 150),
-    l.location_name,
-    h.queue_number,
-    h.hold_created_date
+    h.hold_id,          ROW_NUMBER() OVER(ORDER BY h.hold_created_date DESC),
+    it.item_type_id,    LEFT(it.item_title, 150),
+    l.location_id,      l.location_name,
+    NULL,               h.queue_number,
+    NULL,               h.hold_created_date
 FROM Hold h
 JOIN ItemType it
 ON (h.item_type_id = it.item_type_id)
@@ -307,6 +342,109 @@ ON (h.location_id = l.location_id)
 WHERE u.user_id = {user_id} AND h.hold_status = 'Waiting'
 ORDER BY h.hold_created_date DESC
 """
+
+    # Get all non-active loans for a specific user
+    PAST_USER_LOANS = """
+SELECT
+    l.loan_id,          ROW_NUMBER() OVER(ORDER BY l.checkout_date DESC),
+    i.item_id,          LEFT(it.item_title, 150),
+    loc.location_id,    loc.location_name,
+    NULL,               l.checkout_date,
+    NULL,               l.due_date
+FROM Loan l
+JOIN Item i
+ON (l.item_id = i.item_id)
+JOIN ItemType it
+ON (i.item_type_id = it.item_type_id)
+JOIN User u 
+ON (l.user_id = u.user_id)
+JOIN Location loc
+ON (l.location_id = loc.location_id)
+WHERE u.user_id = {user_id} AND l.loan_status <> 'OnLoan'
+ORDER BY l.checkout_date DESC
+"""
+
+    # Get all non-active holds for a specific user 
+    PAST_USER_HOLDS = """
+SELECT
+    h.hold_id,          ROW_NUMBER() OVER(ORDER BY h.hold_created_date DESC),
+    it.item_type_id,    LEFT(it.item_title, 150),
+    l.location_id,      l.location_name,
+    NULL,               h.queue_number,
+    NULL,               h.hold_created_date
+FROM Hold h
+JOIN ItemType it
+ON (h.item_type_id = it.item_type_id)
+JOIN User u 
+ON (h.user_id = u.user_id)
+JOIN Location l
+ON (h.location_id = l.location_id)
+WHERE u.user_id = {user_id} AND h.hold_status <> 'Waiting'
+ORDER BY h.hold_created_date DESC
+"""
+
+    # Get the names of all the genres of a specific item type
+    ITEM_TYPE_GENRES = """
+SELECT
+    g.genre_id, ROW_NUMBER() OVER(ORDER BY g.genre_name ASC),
+    g.genre_id, g.genre_name
+FROM Genre g
+JOIN ItemGenre ig
+ON (g.genre_id = ig.genre_id)
+WHERE ig.item_type_id = {item_type_id}
+ORDER BY g.genre_name ASC
+"""
+
+    # Get all of the collections a specific item type is in
+    ITEM_TYPE_COLLECTION = """
+SELECT
+    NULL,               ROW_NUMBER() OVER(ORDER BY ic.collection_name ASC),
+    ic.collection_id,   ic.collection_name,
+    NULL,               itc.series_position
+FROM ItemCollection ic
+JOIN ItemTypeCollection itc
+ON (ic.collection_id = itc.collection_id)
+WHERE itc.item_type_id = {item_type_id}
+ORDER BY ic.collection_name ASC
+"""
+
+    # Get all of the holds for a specific item type
+    ITEM_TYPE_HOLDS = """
+SELECT
+    h.hold_id,      ROW_NUMBER() OVER(ORDER BY h.hold_created_date DESC),
+    u.user_id,      u.user_name,
+    l.location_id,  l.location_name,
+    NULL,           h.hold_status,
+    NULL,           h.queue_number,
+    NULL,           h.hold_created_date
+FROM Hold h
+JOIN ItemType it
+ON (h.item_type_id = it.item_type_id)
+JOIN User u 
+ON (h.user_id = u.user_id)
+JOIN Location l
+ON (h.location_id = l.location_id)
+WHERE h.item_type_id = {item_type_id}
+ORDER BY h.hold_created_date DESC
+"""
+
+    # Get all copies of the specific item type across all locations
+    # Counts the number of availables and total copies
+    ITEM_TYPE_COPIES = """
+SELECT
+    NULL,           ROW_NUMBER() OVER(ORDER BY l.location_name ASC),
+    l.location_id,  l.location_name,
+    NULL,           CONCAT(SUM(CASE WHEN i.item_status = 'Available' THEN 1 ELSE 0 END), '/', COUNT(*))
+FROM Item i
+JOIN ItemType it
+ON (i.item_type_id = it.item_type_id)
+JOIN Location l
+ON (i.location_id = l.location_id)
+WHERE i.item_type_id = {item_type_id}
+GROUP BY i.location_id
+ORDER BY l.location_name ASC
+"""
+
 
     def __init__(self):
 
@@ -366,11 +504,10 @@ ORDER BY h.hold_created_date DESC
         records = self.cursor.fetchall()
         return records
 
-    def get_users(self) -> SQLResult:
-        header = ("Username", "User Email", "User Status")
-        rows = self.query("SELECT user_name, user_email, user_status FROM User")
-        ids = self.query("SELECT user_id, NULL, NULL FROM User")
-        return SQLResult(header, rows, ids)
+    def get_users(self) -> LinkableSQLResult:
+        header = ("", "Username", "User Email", "User Status")
+        rows = self.query(SQLExecutor.USER_QUERY)
+        return LinkableSQLResult(header, rows)
 
     def get_holds(self) -> SQLResult:
         header = ("User", "Title", "Location", "#", "Status", "Created", "Expires")
@@ -477,17 +614,51 @@ ORDER BY h.hold_created_date DESC
         user_data = self.query(f"SELECT user_name, user_email, user_status FROM User WHERE user_id = {str(user_id)}")[0]
 
         current_loan_data = self.query(SQLExecutor.CURRENT_USER_LOANS.replace("{user_id}", str(user_id)))
-        current_loan_header = ("Item Title", "Location", "Checkout Date", "Due Date")
+        current_loan_header = ("", "Item Title", "Location", "Checkout Date", "Due Date")
 
         current_hold_data = self.query(SQLExecutor.CURRENT_USER_HOLDS.replace("{user_id}", str(user_id)))
-        current_hold_header = ("Item Title", "Location", "Queue Position", "Creation Date")
+        current_hold_header = ("", "Item Title", "Location", "Queue Position", "Creation Date")
+
+        past_loan_data = self.query(SQLExecutor.PAST_USER_LOANS.replace("{user_id}", str(user_id)))
+        past_loan_header = ("", "Item Title", "Location", "Checkout Date", "Due Date")
+
+        past_hold_data = self.query(SQLExecutor.PAST_USER_HOLDS.replace("{user_id}", str(user_id)))
+        past_hold_header = ("", "Item Title", "Location", "Queue Position", "Creation Date")
 
         return User(
             user_data[0],
             user_data[1],
             user_data[2],
-            SQLResult(current_loan_header, current_loan_data),
-            SQLResult(current_hold_header, current_hold_data),
-            None,
-            None
+            LinkableSQLResult(current_loan_header, current_loan_data),
+            LinkableSQLResult(current_hold_header, current_hold_data),
+            LinkableSQLResult(past_loan_header, past_loan_data),
+            LinkableSQLResult(past_hold_header, past_hold_data)
+        )
+
+    def get_item_type_info(self, item_type_id) -> User:
+        
+        simple_data = self.query(f"SELECT item_title, item_author, item_publisher, item_type, item_release_date FROM ItemType WHERE item_type_id = {str(item_type_id)}")[0]
+
+        genre_data = self.query(SQLExecutor.ITEM_TYPE_GENRES.replace("{item_type_id}", str(item_type_id)))
+        genre_header = ("", "Genre")
+
+        collection_data = self.query(SQLExecutor.ITEM_TYPE_COLLECTION.replace("{item_type_id}", str(item_type_id)))
+        collection_header = ("", "Collection", "Position")
+
+        holds_data = self.query(SQLExecutor.ITEM_TYPE_HOLDS.replace("{item_type_id}", str(item_type_id)))
+        holds_header = ("", "User", "Location", "Status", "Position", "Date Created")
+
+        copies_data = self.query(SQLExecutor.ITEM_TYPE_COPIES.replace("{item_type_id}", str(item_type_id)))
+        copies_header = ("", "Location", "Copies Available")
+
+        return ItemType(
+            simple_data[0],
+            simple_data[1],
+            simple_data[2],
+            simple_data[3],
+            simple_data[4],
+            LinkableSQLResult(genre_header, genre_data),
+            LinkableSQLResult(collection_header, collection_data),
+            LinkableSQLResult(holds_header, holds_data),
+            LinkableSQLResult(copies_header, copies_data)
         )

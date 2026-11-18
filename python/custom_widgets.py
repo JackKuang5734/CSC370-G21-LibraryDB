@@ -7,6 +7,8 @@ class ClickableLabel(QLabel):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+
+        self.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
     
     def mouseReleaseEvent(self, event):
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
@@ -19,41 +21,57 @@ class CollapsableWidget(QWidget):
 
         self.toggle = ClickableLabel(title)
         self.toggle.clicked.connect(self.on_clicked)
-        self.toggle.setCursor(QtCore.Qt.CursorShape.PointingHandCursor)
 
         self.content = QScrollArea()
         self.content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.content.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         
         self.content.setMaximumHeight(0)
         self.content.setMinimumHeight(0)
 
-        self.animation = QtCore.QPropertyAnimation(self.content, b"maximumHeight")
-        self.animation.setDuration(250)
-        self.animation.setEasingCurve(QtCore.QEasingCurve.Type.InOutQuart)
+        # self.animation = QtCore.QPropertyAnimation(self.content, b"maximumHeight")
+        # self.animation.setDuration(250)
+        # self.animation.setEasingCurve(QtCore.QEasingCurve.Type.InOutQuart)
 
         main_layout = QVBoxLayout(self)
         main_layout.setSpacing(0)
         main_layout.setContentsMargins(0, 0, 0, 0)
+
         main_layout.addWidget(self.toggle)
         main_layout.addWidget(self.content)
+
+        self.max_height = None
         
-        self.is_open = False
+        self.set_content_layout(QVBoxLayout())
+
         self.close()
     
     def open(self):
-        self.content.setMaximumHeight(self.content.widget().sizeHint().height())
+        self.is_open = True
+        preferred_height = self.content.widget().sizeHint().height()
+        if self.max_height is None:
+            self.content.setMaximumHeight(preferred_height)
+            self.content.setMinimumHeight(preferred_height)
+        else:
+            if preferred_height < self.max_height:
+                self.content.setMaximumHeight(preferred_height)
+                self.content.setMinimumHeight(preferred_height)
+            else:
+                self.content.setMaximumHeight(self.max_height)
+                self.content.setMinimumHeight(self.max_height)
 
     def close(self):
+        self.is_open = False
         self.content.setMaximumHeight(0)
+        self.content.setMinimumHeight(0)
 
+    def set_max_height(self, height):
+        self.max_height = height
 
     def on_clicked(self):
-        self.is_open = not self.is_open
         if self.is_open:
-            self.open()
-        else:
             self.close()
+        else:
+            self.open()
 
         # content_height = self.content.widget().sizeHint().height()
 
