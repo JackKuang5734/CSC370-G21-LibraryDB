@@ -1,6 +1,7 @@
 from menu import Menu
 from PyQt6.QtWidgets import QScrollArea, QStackedWidget, QVBoxLayout, QWidget
-from screen import ItemTypeScreen, SearchScreen, UserScreen
+from data_objects import ItemType, Location
+from screen import ItemTypeScreen, LocationScreen, SearchScreen, UserScreen
 from sql_executor import SQLExecutor, SQLResult
 from table import Table
 
@@ -9,9 +10,10 @@ class MainView(QWidget):
 
 
     GENERAL_DATA = 0
-    ITEM_DETAILS = 1
-    SEARCH = 2
-    USER = 3
+    LOCATION = 1
+    ITEM_DETAILS = 2
+    SEARCH = 3
+    USER = 4
 
     def __init__(self, sql : SQLExecutor):
         super().__init__()
@@ -42,6 +44,8 @@ class MainView(QWidget):
         table_scroll_area.setWidget(self.table)
         table_scroll_area.setWidgetResizable(True)
 
+        self.location_screen = LocationScreen(self)
+
         self.item_type_screen = ItemTypeScreen(self)
         
         self.search_screen : SearchScreen = SearchScreen(self)
@@ -53,6 +57,7 @@ class MainView(QWidget):
         self.layout().addWidget(self.stacked_widget)
 
         self.stacked_widget.insertWidget(self.__class__.GENERAL_DATA, table_scroll_area)
+        self.stacked_widget.insertWidget(self.__class__.LOCATION, self.location_screen)
         self.stacked_widget.insertWidget(self.__class__.ITEM_DETAILS, self.item_type_screen)
         self.stacked_widget.insertWidget(self.__class__.SEARCH, self.search_screen)
         self.stacked_widget.insertWidget(self.__class__.USER, self.user_screen)
@@ -128,17 +133,39 @@ class MainView(QWidget):
         self.display_search()
         self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_holds(id)))
 
+
+
+    def display_location(self, location_id):
+        location_info : Location = self.sql.get_location_info(str(location_id))
+        
+        # Links:
+        location_info.items["Title"] = self.display_item_type
+        
+        self.location_screen.display_location(location_info)
+        self.stacked_widget.setCurrentIndex(self.__class__.LOCATION)
+
     def display_item_type(self, item_type_id):
-        item_type_info = self.sql.get_item_type_info(str(item_type_id))
-        # TODO: Link stuff here
+        item_type_info : ItemType = self.sql.get_item_type_info(str(item_type_id))
+        
+        # Links:
+        # item_type_info.genres["Genre"] = TODO
+        # item_type_info.collections["Collection"] = TODO
+        item_type_info.holds["User"] = self.display_user
+        item_type_info.holds["Location"] = self.display_location
+        item_type_info.copies["Location"] = self.display_location
+        
         self.item_type_screen.display_item_type(item_type_info)
         self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
 
     def display_user(self, user_id):
         user_info = self.sql.get_user_info(user_id)
-        # TODO: Link stuff here
+        
+        # Links
+        user_info["Location"] = self.display_location
+        # TODO: Should loans link to something on Item Title?
         user_info.current_holds["Item Title"] = self.display_item_type
         user_info.past_holds["Item Title"] = self.display_item_type
+        
         self.user_screen.display_user(user_info)
         self.stacked_widget.setCurrentIndex(self.__class__.USER)
 

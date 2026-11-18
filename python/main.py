@@ -11,6 +11,10 @@ QLabel#title {
     font-size: 24px;
 }
 
+QLabel#subtitle {
+    font-size: 12px;
+}
+
 """)
 
     sql = SQLExecutor()

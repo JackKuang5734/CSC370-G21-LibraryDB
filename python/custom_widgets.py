@@ -20,7 +20,7 @@ class CollapsableWidget(QWidget):
         super().__init__(parent)
 
         self.toggle = ClickableLabel(title)
-        self.toggle.clicked.connect(self.on_clicked)
+        self.toggle.clicked.connect(self.onClicked)
 
         self.content = QScrollArea()
         self.content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -41,7 +41,7 @@ class CollapsableWidget(QWidget):
 
         self.max_height = None
         
-        self.set_content_layout(QVBoxLayout())
+        self.setContentLayout(QVBoxLayout())
 
         self.close()
     
@@ -64,10 +64,10 @@ class CollapsableWidget(QWidget):
         self.content.setMaximumHeight(0)
         self.content.setMinimumHeight(0)
 
-    def set_max_height(self, height):
+    def setMaxHeight(self, height):
         self.max_height = height
 
-    def on_clicked(self):
+    def onClicked(self):
         if self.is_open:
             self.close()
         else:
@@ -80,10 +80,10 @@ class CollapsableWidget(QWidget):
         # self.animation.setEndValue(0 if self.is_open else content_height)
         # self.animation.start()
     
-    def set_text(self, text):
+    def setText(self, text):
         self.toggle.setText(text)
 
-    def set_content_layout(self, layout):
+    def setContentLayout(self, layout):
         widget = QWidget()
         widget.setLayout(layout)
         self.content.setWidget(widget)

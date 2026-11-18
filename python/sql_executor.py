@@ -1,7 +1,7 @@
 import mysql.connector
 from mysql.connector import Error
 
-from data_objects import ItemType, User
+from data_objects import ItemType, Location, User
 
 
 class SQLResult():
@@ -291,6 +291,21 @@ ORDER BY l.checkout_date DESC
 
 
     # Cleaned up queries:
+
+    LOCATION_ITEMS_QUERY = """
+SELECT
+    NULL, ROW_NUMBER() OVER(ORDER BY it.item_type_id ASC),
+    i.item_type_id, LEFT(it.item_title, 150),
+    NULL, it.item_author,
+    NULL, it.item_type,
+    NULL, CONCAT(SUM(CASE WHEN i.item_status = 'Available' THEN 1 ELSE 0 END), '/', COUNT(*))
+FROM Item i
+JOIN ItemType it
+ON (i.item_type_id = it.item_type_id)
+WHERE i.location_id = {location_id}
+GROUP BY i.item_type_id
+ORDER BY it.item_type_id ASC
+"""
 
     # Select all users in the database. Links user name to the user id
     USER_QUERY = """
@@ -595,20 +610,17 @@ ORDER BY l.location_name ASC
         rows = self.query(SQLExecutor.USER_HOLD_HISTORY.replace("{user_id}", str(user_id)))
         return SQLResult(header, rows)
 
+    def get_location_info(self, location_id) -> Location:
+        simple_data = self.query(f"SELECT location_name, address FROM Location WHERE location_id = {str(location_id)}")[0]
 
-    def get_item_type_info(self, item_type_id) -> ItemType:
-        data = self.query(f"SELECT it.item_title, it.item_author, it.item_publisher, it.item_type, it.item_release_date FROM ItemType it WHERE it.item_type_id = {item_type_id}")[0]
-        genre_data = self.query(f"SELECT g.genre_name FROM Genre g JOIN ItemGenre ig ON (g.genre_id = ig.genre_id) WHERE ig.item_type_id = {item_type_id}")
+        items_data = self.query(SQLExecutor.LOCATION_ITEMS_QUERY.replace("{location_id}", str(location_id)))
+        items_header = ("", "Title", "Author", "Type", "Copies Available")
 
-        return ItemType(
-            data[0],
-            data[1],
-            data[2],
-            data[3],
-            data[4],
-            [t[0] for t in genre_data]
+        return Location(
+            simple_data[0],
+            simple_data[1],
+            LinkableSQLResult(items_header, items_data)
         )
-
 
     def get_user_info(self, user_id) -> User:
         user_data = self.query(f"SELECT user_name, user_email, user_status FROM User WHERE user_id = {str(user_id)}")[0]
@@ -635,7 +647,7 @@ ORDER BY l.location_name ASC
             LinkableSQLResult(past_hold_header, past_hold_data)
         )
 
-    def get_item_type_info(self, item_type_id) -> User:
+    def get_item_type_info(self, item_type_id) -> ItemType:
         
         simple_data = self.query(f"SELECT item_title, item_author, item_publisher, item_type, item_release_date FROM ItemType WHERE item_type_id = {str(item_type_id)}")[0]
 

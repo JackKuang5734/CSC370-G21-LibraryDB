@@ -1,5 +1,11 @@
 
 
+class Location:
+    def __init__(self, name : str, address : str, items):
+        self.name = name
+        self.address = address
+        self.items = items
+
 class ItemType:
     def __init__(self, title : str, author : str, publisher : str, type : str, release_date : str, genres, collections, holds, copies):
         self.title = title
@@ -22,3 +28,9 @@ class User:
         self.current_holds = current_holds
         self.past_loans = past_loans
         self.past_holds = past_holds
+    
+    def __setitem__(self, index, value):
+        self.current_loans[index] = value
+        self.current_holds[index] = value
+        self.past_loans[index] = value
+        self.past_holds[index] = value
