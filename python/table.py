@@ -23,6 +23,7 @@ class Table(QWidget):
         temp = QVBoxLayout()
         temp.addWidget(grid_container)
         self.setLayout(temp)
+        self.setObjectName("table")
 
     def clear(self):
         for i in reversed(range(self.grid_layout.count())):

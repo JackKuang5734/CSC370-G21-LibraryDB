@@ -23,6 +23,7 @@ class MainView(QWidget):
         self.setLayout(QVBoxLayout())
 
         self.main_menu = Menu()
+        self.main_menu.add_button("Back", self.back)
         self.main_menu.add_button("Users", self.display_users)
         self.main_menu.add_button("Browse Location Items", self.display_items_at_location)
         self.main_menu.add_button("Most Loaned Items", self.display_most_loaned_items)
@@ -64,6 +65,8 @@ class MainView(QWidget):
 
         self.stacked_widget.setCurrentIndex(self.__class__.GENERAL_DATA)
         # self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
+
+        self.history = []
 
     
     def display_users(self):
@@ -134,8 +137,17 @@ class MainView(QWidget):
         self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_holds(id)))
 
 
+    def back(self):
+        if len(self.history) == 0:
+            return
+        self.history.pop()
+        if len(self.history) == 0:
+            return
+        current = self.history.pop()
+        current[0](current[1])
 
     def display_location(self, location_id):
+        self.history.append((self.display_location, location_id))
         location_info : Location = self.sql.get_location_info(str(location_id))
         
         # Links:
@@ -145,6 +157,7 @@ class MainView(QWidget):
         self.stacked_widget.setCurrentIndex(self.__class__.LOCATION)
 
     def display_item_type(self, item_type_id):
+        self.history.append((self.display_item_type, item_type_id))
         item_type_info : ItemType = self.sql.get_item_type_info(str(item_type_id))
         
         # Links:
@@ -158,6 +171,7 @@ class MainView(QWidget):
         self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
 
     def display_user(self, user_id):
+        self.history.append((self.display_user, user_id))
         user_info = self.sql.get_user_info(user_id)
         
         # Links
@@ -170,6 +184,7 @@ class MainView(QWidget):
         self.stacked_widget.setCurrentIndex(self.__class__.USER)
 
     def display_general_data(self, sql_result : SQLResult|None = None):
+        self.history.append((self.display_general_data, sql_result))
         if sql_result is not None:
             self.table.display(sql_result)
         else:
