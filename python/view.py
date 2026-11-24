@@ -1,9 +1,9 @@
 from menu import Menu
 from PyQt6.QtWidgets import QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 from data_objects import ItemType, Location
+from custom_widgets import Table
 from screen import ItemTypeScreen, LocationScreen, SearchScreen, UserScreen
 from sql_executor import SQLExecutor, SQLResult
-from table import Table
 
 
 class MainView(QWidget):
