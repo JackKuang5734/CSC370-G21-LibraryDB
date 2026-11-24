@@ -1,5 +1,5 @@
 from PyQt6 import QtCore
-from PyQt6.QtWidgets import QFrame, QGridLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from sql_executor import LinkableSQLResult, SQLResult
 
@@ -88,11 +88,10 @@ class ClickableLabel(QLabel):
 
 
 class CollapsableWidget(QWidget):
-    def __init__(self, title="", parent=None):
-        super().__init__(parent)
+    def __init__(self):
+        super().__init__()
 
-        self.toggle = ClickableLabel(title)
-        self.toggle.clicked.connect(self.onClicked)
+        self.toggle = QWidget()
 
         self.content = QScrollArea()
         self.content.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -115,9 +114,31 @@ class CollapsableWidget(QWidget):
         
         self.setContentLayout(QVBoxLayout())
 
-        self.close()
-    
-    def open(self):
+        self.closeWidget()
+
+    def setToggleLayout(self, layout):
+        self.toggle.setLayout(layout)
+
+    def setContentLayout(self, layout):
+        widget = QWidget()
+        widget.setLayout(layout)
+        self.content.setWidget(widget)
+        self.content.setWidgetResizable(True)
+
+    def onClicked(self):
+        if self.is_open:
+            self.closeWidget()
+        else:
+            self.openWidget()
+
+        # content_height = self.content.widget().sizeHint().height()
+
+        # self.animation.stop()
+        # self.animation.setStartValue(self.content.maximumHeight())
+        # self.animation.setEndValue(0 if self.is_open else content_height)
+        # self.animation.start()
+
+    def openWidget(self):
         self.is_open = True
         preferred_height = self.content.widget().sizeHint().height()
         if self.max_height is None:
@@ -131,51 +152,68 @@ class CollapsableWidget(QWidget):
                 self.content.setMaximumHeight(self.max_height)
                 self.content.setMinimumHeight(self.max_height)
 
-    def close(self):
+    def closeWidget(self):
         self.is_open = False
         self.content.setMaximumHeight(0)
         self.content.setMinimumHeight(0)
 
     def setMaxHeight(self, height):
         self.max_height = height
-
-    def onClicked(self):
-        if self.is_open:
-            self.close()
-        else:
-            self.open()
-
-        # content_height = self.content.widget().sizeHint().height()
-
-        # self.animation.stop()
-        # self.animation.setStartValue(self.content.maximumHeight())
-        # self.animation.setEndValue(0 if self.is_open else content_height)
-        # self.animation.start()
     
+
+class CollapsableLabelledWidget(CollapsableWidget):
+    def __init__(self, title=""):
+        super().__init__()
+
+        # Setup toggle
+        toggle_widget_layout = QVBoxLayout()
+        self.toggle_button = ClickableLabel(title)
+        self.toggle_button.clicked.connect(self.onClicked)
+        toggle_widget_layout.addWidget(self.toggle_button)
+        self.setToggleLayout(toggle_widget_layout)
+
+        # Leave content alone
+
     def setText(self, text):
-        self.toggle.setText(text)
-
-    def setContentLayout(self, layout):
-        widget = QWidget()
-        widget.setLayout(layout)
-        self.content.setWidget(widget)
-        self.content.setWidgetResizable(True)
-
+        self.toggle_button.setText(text)
 
 class CollapsableTable(CollapsableWidget):
-    def __init__(self, title="", empty_message=None):
-        super().__init__(title=title)
+    def __init__(self, screen, title="", empty_message=None):
+        super().__init__()
 
+        self.parent_screen = screen
         self.raw_title = title
         self.empty_message = empty_message
+        self.current_results = None
 
+        # Setup toggle
+        toggle_widget_layout = QHBoxLayout()
+        self.toggle_button = ClickableLabel(title)
+        self.toggle_button.clicked.connect(self.onClicked)
+        open_button = QPushButton("Open")
+        open_button.clicked.connect(self.open_button_clicked)
+        toggle_widget_layout.addWidget(self.toggle_button)
+        toggle_widget_layout.addStretch()
+        toggle_widget_layout.addWidget(open_button)
+        self.setToggleLayout(toggle_widget_layout)
+
+        # Setup content 
         self.setMaxHeight(300)
         self.table = Table()
         main_layout = QVBoxLayout()
         main_layout.addWidget(self.table)
         self.setContentLayout(main_layout)
 
+    def setText(self, text):
+        self.toggle_button.setText(text)
+
     def display_results(self, sql_results):
+        self.current_results = sql_results
         self.setText(self.raw_title.replace("{count}", str(len(sql_results.rows))))
         self.table.display(sql_results, empty_message=self.empty_message)
-        self.close()
+        self.closeWidget()
+
+    def open_button_clicked(self):
+        self.parent_screen.open_sub_table(self.current_results, self.empty_message)
+
+

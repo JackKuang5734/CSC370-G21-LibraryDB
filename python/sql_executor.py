@@ -524,36 +524,16 @@ ORDER BY l.location_name ASC
         rows = self.query(SQLExecutor.USER_QUERY)
         return LinkableSQLResult(header, rows)
 
-    def get_holds(self) -> SQLResult:
-        header = ("User", "Title", "Location", "#", "Status", "Created", "Expires")
-        rows = self.query(SQLExecutor.HOLD_QUERY)
-        return SQLResult(header, rows)
-
     def get_user_holds(self, user_id) -> SQLResult:
         header = ("User", "Title", "Location", "#", "Status", "Created", "Expires")
         rows = self.query(SQLExecutor.USER_HOLD_QUERY.replace("{user_id}", str(user_id)))
         return SQLResult(header, rows)
 
-    def get_loans(self) -> SQLResult:
-        header = ("User", "Title", "Location", "Checkout Date", "Due Date", "Status")
-        rows = self.query(SQLExecutor.LOAN_QUERY)
-        return SQLResult(header, rows)
-
-    def get_items(self) -> SQLResult:
-        header = ("Item Title", "Type", "Location", "Status")
-        rows = self.query(SQLExecutor.ITEM_QUERY)
-        return SQLResult(header, rows)
-    
     def get_items_from_location(self, location_id) -> SQLResult:
         header = ("Title", "Author", "Type", "Copies Available")
         rows = self.query(SQLExecutor.LOCATION_ITEM_QUERY.replace("{location_id}", str(location_id)))
         id_rows = self.query(SQLExecutor.LOCATION_ITEM_ID_QUERY.replace("{location_id}", str(location_id)))
         return SQLResult(header, rows, id_rows)
-
-    def get_item_types(self) -> SQLResult:
-        header = ("item_title", "item_author", "item_release_date", "item_type")
-        rows = self.query("SELECT item_title, item_author, item_release_date, item_type FROM ItemType")
-        return SQLResult(header, rows)
 
     def get_most_loaned_items(self) -> SQLResult:
         header = ("Title", "Type", "Location", "Times loaned")
@@ -573,16 +553,6 @@ ORDER BY l.location_name ASC
     def get_least_held_items(self) -> SQLResult:
         header = ("Title", "Type", "Times held")
         rows = self.query(SQLExecutor.LEAST_HELD_ITEMS)
-        return SQLResult(header, rows)
-
-    def get_locations(self) -> SQLResult:
-        header = ("Location", "Address")
-        rows = self.query("SELECT location_name, address FROM Location")
-        return SQLResult(header, rows)
-
-    def get_genres(self) -> SQLResult:
-        header = ("Genre",)
-        rows = self.query("SELECT genre_name FROM Genre")
         return SQLResult(header, rows)
 
     def get_popular_genres(self) -> SQLResult:

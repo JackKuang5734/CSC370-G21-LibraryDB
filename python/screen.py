@@ -1,15 +1,20 @@
-from PyQt6.QtCore import QSocketNotifier, Qt
-from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
-from PyQt6.uic.objcreator import widgetPluginPath
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from data_objects import ItemType, Location, User
 from custom_widgets import CollapsableTable, Table
 
-class LocationScreen(QWidget):
+class Screen(QWidget):
     def __init__(self, main_view):
         super().__init__()
 
         self.main_view = main_view
+    
+    def open_sub_table(self, sql_result, empty_message=""):
+        pass
+
+class LocationScreen(Screen):
+    def __init__(self, main_view):
+        super().__init__(main_view)
 
         main_layout = QVBoxLayout()
 
@@ -19,7 +24,7 @@ class LocationScreen(QWidget):
         self.location_address = QLabel("Address")
         self.location_address.setObjectName("subtitle")
 
-        self.items_table = CollapsableTable("Items ({count}):", empty_message="There are no items at this location")
+        self.items_table = CollapsableTable(self, title="Items ({count}):", empty_message="There are no items at this location")
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
@@ -43,12 +48,13 @@ class LocationScreen(QWidget):
         self.location_address.setText(location.address)
 
         self.items_table.display_results(location.items)
+    
+    def open_sub_table(self, sql_result, empty_message=""):
+        self.main_view.open_sub_table(self, self.main_view.__class__.LOCATION, sql_result, empty_message)
 
-class ItemTypeScreen(QWidget):
+class ItemTypeScreen(Screen):
     def __init__(self, main_view):
-        super().__init__()
-
-        self.main_view = main_view
+        super().__init__(main_view)
 
         main_layout = QVBoxLayout()
 
@@ -63,10 +69,10 @@ class ItemTypeScreen(QWidget):
 
         self.item_type = QLabel("Type")
 
-        self.genres_table = CollapsableTable("Genres ({count}):", empty_message="This item has no genres")
-        self.collections_table = CollapsableTable("Collections ({count}):", empty_message="This item isn't in any collections")
-        self.holds_table = CollapsableTable("Holds ({count}):", empty_message="This item has no holds")
-        self.copies_table = CollapsableTable("Copies ({count}):", empty_message="This item has no copies")
+        self.genres_table = CollapsableTable(self, title="Genres ({count}):", empty_message="This item has no genres")
+        self.collections_table = CollapsableTable(self, title="Collections ({count}):", empty_message="This item isn't in any collections")
+        self.holds_table = CollapsableTable(self, title="Holds ({count}):", empty_message="This item has no holds")
+        self.copies_table = CollapsableTable(self, title="Copies ({count}):", empty_message="This item has no copies")
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
@@ -101,12 +107,14 @@ class ItemTypeScreen(QWidget):
         self.collections_table.display_results(item_type.collections)
         self.holds_table.display_results(item_type.holds)
         self.copies_table.display_results(item_type.copies)
+    
+    def open_sub_table(self, sql_result, empty_message=""):
+        self.main_view.open_sub_table(self, self.main_view.__class__.ITEM_DETAILS, sql_result, empty_message)
 
-class UserScreen(QWidget):
+
+class UserScreen(Screen):
     def __init__(self, main_view):
-        super().__init__()
-
-        self.main_view = main_view
+        super().__init__(main_view)
 
         main_layout = QVBoxLayout()
         
@@ -118,10 +126,10 @@ class UserScreen(QWidget):
 
         self.user_status_label = QLabel("User Status")
 
-        self.current_loans_table = CollapsableTable("Current Loans ({count}):", empty_message="There are no current loans")
-        self.current_holds_table = CollapsableTable("Current Holds ({count}):", empty_message="There are no current holds")
-        self.past_loans_table = CollapsableTable("Loan History ({count}):", empty_message="There are no loans")
-        self.past_holds_table = CollapsableTable("Hold History ({count}):", empty_message="There are no holds")
+        self.current_loans_table = CollapsableTable(self, title="Current Loans ({count}):", empty_message="There are no current loans")
+        self.current_holds_table = CollapsableTable(self, title="Current Holds ({count}):", empty_message="There are no current holds")
+        self.past_loans_table = CollapsableTable(self, title="Loan History ({count}):", empty_message="There are no loans")
+        self.past_holds_table = CollapsableTable(self, title="Hold History ({count}):", empty_message="There are no holds")
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
@@ -155,12 +163,14 @@ class UserScreen(QWidget):
         self.past_holds_table.display_results(user.past_holds)
 
 
-class SearchScreen(QWidget):
+    def open_sub_table(self, sql_result, empty_message=""):
+        self.main_view.open_sub_table(self, self.main_view.__class__.USER, sql_result, empty_message)
+
+
+class SearchScreen(Screen):
 
     def __init__(self, main_view):
-        super().__init__()
-
-        self.main_view = main_view
+        super().__init__(main_view)
 
         main_layout = QVBoxLayout()
 

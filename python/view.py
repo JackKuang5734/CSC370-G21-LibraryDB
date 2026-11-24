@@ -67,36 +67,14 @@ class MainView(QWidget):
         # self.stacked_widget.setCurrentIndex(self.__class__.ITEM_DETAILS)
 
         self.history = []
+        self.current_item = None
 
     
     def display_users(self):
         result = self.sql.get_users()
         result["Username"] = self.display_user
         self.display_general_data(result)
-
-    def display_holds(self):
-        self.display_general_data(self.sql.get_holds())
-    
-    def display_loans(self):
-        self.display_general_data(self.sql.get_loans())
-    
-    def display_items(self):
-        self.display_general_data(self.sql.get_items())
-    
-    def display_location_items(self):
-        result = self.sql.get_items_from_location(2)
-        result.link_columns((self.display_item_type,))
-        self.display_general_data(result)
-    
-    def display_item_types(self):
-        self.display_general_data(self.sql.get_item_types())
-    
-    def display_locations(self):
-        self.display_general_data(self.sql.get_locations())
-
-    def display_genres(self):
-        self.display_general_data(self.sql.get_genres())
-    
+        
     def display_popular_genres(self):
         self.display_general_data(self.sql.get_popular_genres())
 
@@ -138,6 +116,11 @@ class MainView(QWidget):
 
 
     def back(self):
+        # If we are currently viewing a subtable, just go back to the previous screen, so we don't have to requery it
+        if self.stacked_widget.currentIndex() == self.__class__.GENERAL_DATA and self.current_item is not None:
+            self.stacked_widget.setCurrentIndex(self.current_item)
+            self.current_item = None
+            return
         if len(self.history) == 0:
             return
         self.history.pop()
@@ -183,6 +166,11 @@ class MainView(QWidget):
         self.user_screen.display_user(user_info)
         self.stacked_widget.setCurrentIndex(self.__class__.USER)
 
+    def open_sub_table(self, screen, index, sql_result, empty_message=""):
+        self.current_item = index
+        self.table.display(sql_result, empty_message)
+        self.stacked_widget.setCurrentIndex(self.__class__.GENERAL_DATA)
+    
     def display_general_data(self, sql_result : SQLResult|None = None):
         self.history.append((self.display_general_data, sql_result))
         if sql_result is not None:
