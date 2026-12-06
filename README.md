@@ -124,7 +124,7 @@ Claude (Anthropic) was used to help update the README to match the schema script
 - AI was used to create a SQL script to handle stress test conditions.
 - AI was used to produce a script based on the FD/normalization tables.
 
-**Phase 2**
+**Sprint 2**
 - AI was used to help draft the README updates and the setup and testing instructions.
 
 The team reviewed and tested all AI-generated output.
