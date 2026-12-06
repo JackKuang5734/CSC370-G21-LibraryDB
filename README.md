@@ -127,4 +127,7 @@ Claude (Anthropic) was used to help update the README to match the schema script
 **Sprint 2**
 - AI was used to help draft the README updates and the setup and testing instructions.
 
+**Sprint 3**
+- AI was used to determine what is needed to fix durability that SQL can’t cover.
+
 The team reviewed and tested all AI-generated output.
