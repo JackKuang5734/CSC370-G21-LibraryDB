@@ -90,7 +90,7 @@ These steps are for Ubuntu. Commands that start with `sudo mysql` use your Linux
    sudo mysql csc370 < Sprint2_ins_data_bulk_loan_holds.sql
 ```
 
-5. Check that it worked. You should see 8 tables (Genre, Item, ItemGenre, ItemType, Location, User, Loan, Hold):
+5. Check that it worked. You should see 10 tables (Genre, Item, ItemGenre, ItemType, Location, User, Loan, Hold, ItemCollection, ItemTypeCollection):
 ```
    sudo mysql csc370 -e "SHOW TABLES;"
 ```
@@ -124,7 +124,10 @@ Claude (Anthropic) was used to help update the README to match the schema script
 - AI was used to create a SQL script to handle stress test conditions.
 - AI was used to produce a script based on the FD/normalization tables.
 
-**Phase 2**
+**Sprint 2**
 - AI was used to help draft the README updates and the setup and testing instructions.
+
+**Sprint 3**
+- AI was used to determine what is needed to fix durability that SQL can’t cover.
 
 The team reviewed and tested all AI-generated output.
