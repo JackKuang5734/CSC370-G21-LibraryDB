@@ -26,6 +26,8 @@ class LocationScreen(Screen):
 
         self.items_table = CollapsableTable(self, title="Items ({count}):", empty_message="There are no items at this location")
 
+        self.most_held_items_table = CollapsableTable(self, title="Most Held Items ({count}):", empty_message="There are no items with more than 10 holds at this location")
+
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area_widget = QWidget()
@@ -33,6 +35,7 @@ class LocationScreen(Screen):
         scroll_area_layout.addWidget(self.location_address)
         scroll_area_layout.addSpacing(16)
         scroll_area_layout.addWidget(self.items_table)
+        scroll_area_layout.addWidget(self.most_held_items_table)
         scroll_area_layout.addStretch()
         scroll_area_widget.setLayout(scroll_area_layout)
         scroll_area.setWidget(scroll_area_widget)
@@ -49,6 +52,8 @@ class LocationScreen(Screen):
 
         self.items_table.display_results(location.items)
     
+        self.most_held_items_table.display_results(location.most_held_items)
+
     def open_sub_table(self, sql_result, empty_message=""):
         self.main_view.open_sub_table(self, self.main_view.__class__.LOCATION, sql_result, empty_message)
 

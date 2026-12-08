@@ -39,164 +39,6 @@ class LinkableSQLResult():
 
 class SQLExecutor():
 
-    LOCATION_ITEM_QUERY = """
-SELECT
-    LEFT(it.item_title, 150),
-    it.item_author,
-    it.item_type,
-    CONCAT(SUM(CASE WHEN i.item_status = 'Available' THEN 1 ELSE 0 END), '/', COUNT(*))
-FROM Item i
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-WHERE i.location_id = {location_id}
-GROUP BY i.item_type_id
-"""
-
-    LOCATION_ITEM_ID_QUERY = """
-SELECT
-    it.item_type_id,
-    NULL,
-    NULL,
-    NULL
-FROM Item i
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-WHERE i.location_id = {location_id}
-GROUP BY i.item_type_id
-"""
-
-    HOLD_QUERY = """
-SELECT
-    u.user_name,
-    it.item_title,
-    l.location_name,
-    h.queue_number,
-    h.hold_status,
-    h.hold_created_date,
-    h.hold_expiry_date
-FROM Hold h
-JOIN User u
-ON h.user_id = u.user_id
-JOIN Location l
-ON h.location_id = l.location_id
-JOIN ItemType it
-ON h.item_type_id = it.item_type_id
-"""
-
-    USER_HOLD_QUERY = """
-SELECT
-    u.user_name,
-    it.item_title,
-    l.location_name,
-    h.queue_number,
-    h.hold_status,
-    h.hold_created_date,
-    h.hold_expiry_date
-FROM Hold h
-JOIN User u
-ON h.user_id = u.user_id
-JOIN Location l
-ON h.location_id = l.location_id
-JOIN ItemType it
-ON h.item_type_id = it.item_type_id
-WHERE u.user_id = {user_id}
-ORDER BY h.hold_created_date DESC
-"""
-
-    LOAN_QUERY = """
-SELECT
-    u.user_name,
-    it.item_title,
-    loc.location_name,
-    l.checkout_date,
-    l.due_date,
-    l.loan_status
-FROM Loan l
-JOIN User u
-ON l.user_id = u.user_id
-JOIN Location loc
-ON l.location_id = loc.location_id
-JOIN Item i
-ON l.item_id = i.item_id
-JOIN ItemType it
-ON i.item_type_id = it.item_type_id
-"""
-
-    ITEM_QUERY = """
-SELECT 
-    it.item_title, 
-    it.item_type, 
-    l.location_name, 
-    i.item_status
-FROM Item i
-JOIN ItemType it
-ON i.item_type_Id = it.item_type_id
-JOIN Location l
-ON i.location_id = l.location_id
-"""
-
-    MOST_LOANED_ITEMS = """
-SELECT
-    LEFT(it.item_title, 150),
-    it.item_type,
-    loc.location_name,
-    COUNT(*)
-FROM Item i
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-JOIN Location loc
-ON (i.location_id = loc.location_id)
-JOIN Loan l
-ON (i.item_id = l.item_id)
-GROUP BY i.item_id
-HAVING COUNT(*) > 10
-ORDER BY COUNT(*) DESC
-"""
-
-    LEAST_LOANED_ITEMS = """
-SELECT
-    LEFT(it.item_title, 150),
-    it.item_type,
-    loc.location_name,
-    COUNT(*)
-FROM Item i
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-JOIN Location loc
-ON (i.location_id = loc.location_id)
-JOIN Loan l
-ON (i.item_id = l.item_id)
-GROUP BY i.item_id
-HAVING COUNT(*) <= 3
-ORDER BY COUNT(*) ASC
-"""
-
-    MOST_HELD_ITEMS = """
-SELECT
-    LEFT(it.item_title, 150),
-    it.item_type,
-    COUNT(*)
-FROM ItemType it
-JOIN Hold h
-ON (it.item_type_id = h.item_type_id)
-GROUP BY it.item_type_id
-HAVING COUNT(*) > 10
-ORDER BY COUNT(*) DESC
-"""
-
-    LEAST_HELD_ITEMS = """
-SELECT
-    LEFT(it.item_title, 150),
-    it.item_type,
-    COUNT(*)
-FROM ItemType it
-JOIN Hold h
-ON (it.item_type_id = h.item_type_id)
-GROUP BY it.item_type_id
-HAVING COUNT(*) <= 3
-ORDER BY COUNT(*) ASC
-"""
-
     POPULAR_GENRES = """
 SELECT 
     g.genre_name,
@@ -208,86 +50,6 @@ GROUP BY g.genre_id
 HAVING COUNT(*) > 1
 ORDER BY COUNT(*) DESC
 """
-
-
-    ITEM_HOLD_HISTORY = """
-SELECT
-    u.user_name,
-    LEFT(it.item_title, 150),
-    l.location_name,
-    h.hold_created_date,
-    h.hold_status
-FROM Hold h
-JOIN ItemType it
-ON (h.item_type_id = it.item_type_id)
-JOIN User u 
-ON (h.user_id = u.user_id)
-JOIN Location l
-ON (h.location_id = l.location_id)
-WHERE h.item_type_id = {item_type_id}
-ORDER BY h.hold_created_date DESC
-"""
-
-    ITEM_LOAN_HISTORY = """
-SELECT
-    u.user_name,
-    LEFT(it.item_title, 150),
-    loc.location_name,
-    l.checkout_date,
-    l.due_date,
-    l.loan_status
-FROM Loan l
-JOIN Item i
-ON (l.item_id = i.item_id)
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-JOIN User u 
-ON (l.user_id = u.user_id)
-JOIN Location loc
-ON (l.location_id = loc.location_id)
-WHERE l.item_id = {item_id}
-ORDER BY l.checkout_date DESC
-"""
-
-    USER_HOLD_HISTORY = """
-SELECT
-    u.user_name,
-    LEFT(it.item_title, 150),
-    l.location_name,
-    h.hold_created_date,
-    h.hold_status
-FROM Hold h
-JOIN ItemType it
-ON (h.item_type_id = it.item_type_id)
-JOIN User u 
-ON (h.user_id = u.user_id)
-JOIN Location l
-ON (h.location_id = l.location_id)
-WHERE u.user_id = {user_id}
-ORDER BY h.hold_created_date DESC
-"""
-
-    USER_LOAN_HISTORY = """
-SELECT
-    u.user_name,
-    LEFT(it.item_title, 150),
-    loc.location_name,
-    l.checkout_date,
-    l.due_date,
-    l.loan_status
-FROM Loan l
-JOIN Item i
-ON (l.item_id = i.item_id)
-JOIN ItemType it
-ON (i.item_type_id = it.item_type_id)
-JOIN User u 
-ON (l.user_id = u.user_id)
-JOIN Location loc
-ON (l.location_id = loc.location_id)
-WHERE u.user_id = {user_id}
-ORDER BY l.checkout_date DESC
-"""
-
 
 
     # Cleaned up queries:
@@ -307,14 +69,42 @@ GROUP BY i.item_type_id
 ORDER BY it.item_type_id ASC
 """
 
+    LOCATION_MOST_HELD_ITEMS = """
+SELECT
+    NULL, ROW_NUMBER() OVER(ORDER BY COUNT(*) DESC),
+    it.item_type_id, LEFT(it.item_title, 150),
+    NULL, it.item_author, 
+    NULL, it.item_type,
+    NULL, COUNT(*)
+FROM ItemType it
+JOIN Hold h
+ON (it.item_type_id = h.item_type_id)
+JOIN Item i
+ON (it.item_type_id = i.item_type_id)
+WHERE i.location_id = {location_id}
+GROUP BY it.item_type_id
+HAVING COUNT(*) > 10
+ORDER BY COUNT(*) DESC
+"""
+
     # Select all users in the database. Links user name to the user id
     USER_QUERY = """
 SELECT
-    NULL,       ROW_NUMBER() OVER(),
+    NULL,       ROW_NUMBER() OVER(ORDER BY user_id ASC),
     user_id,    user_name, 
     NULL,       user_email, 
     NULL,       user_status 
 FROM User
+ORDER BY user_id ASC
+"""
+
+    LOCATION_QUERY = """
+SELECT
+    NULL, ROW_NUMBER() OVER(ORDER BY l.location_id ASC),
+    l.location_id, l.location_name,
+    NULL, l.address
+FROM Location l
+ORDER BY l.location_id ASC
 """
 
 
@@ -464,8 +254,8 @@ ORDER BY l.location_name ASC
     def __init__(self):
 
         # If you don't want to used a connection info document, you can uncomment this, replace the strings with the information,
-        # and comment the try except block further down
-        # If you do this, make sure not to commit, so that you don't mess up anyone else
+        # and comment the try/except block further down
+        # If you do this, make sure not to commit this file, so that you don't mess up anyone else
 
         # self.connection = mysql.connector.connect(
         #     host="hostname",
@@ -519,77 +309,37 @@ ORDER BY l.location_name ASC
         records = self.cursor.fetchall()
         return records
 
+    # Queries
+
     def get_users(self) -> LinkableSQLResult:
         header = ("", "Username", "User Email", "User Status")
         rows = self.query(SQLExecutor.USER_QUERY)
         return LinkableSQLResult(header, rows)
 
-    def get_user_holds(self, user_id) -> SQLResult:
-        header = ("User", "Title", "Location", "#", "Status", "Created", "Expires")
-        rows = self.query(SQLExecutor.USER_HOLD_QUERY.replace("{user_id}", str(user_id)))
-        return SQLResult(header, rows)
-
-    def get_items_from_location(self, location_id) -> SQLResult:
-        header = ("Title", "Author", "Type", "Copies Available")
-        rows = self.query(SQLExecutor.LOCATION_ITEM_QUERY.replace("{location_id}", str(location_id)))
-        id_rows = self.query(SQLExecutor.LOCATION_ITEM_ID_QUERY.replace("{location_id}", str(location_id)))
-        return SQLResult(header, rows, id_rows)
-
-    def get_most_loaned_items(self) -> SQLResult:
-        header = ("Title", "Type", "Location", "Times loaned")
-        rows = self.query(SQLExecutor.MOST_LOANED_ITEMS)
-        return SQLResult(header, rows)
-
-    def get_least_loaned_items(self) -> SQLResult:
-        header = ("Title", "Type", "Location", "Times loaned")
-        rows = self.query(SQLExecutor.LEAST_LOANED_ITEMS)
-        return SQLResult(header, rows)
-
-    def get_most_held_items(self) -> SQLResult:
-        header = ("Title", "Type", "Times held")
-        rows = self.query(SQLExecutor.MOST_HELD_ITEMS)
-        return SQLResult(header, rows)
-
-    def get_least_held_items(self) -> SQLResult:
-        header = ("Title", "Type", "Times held")
-        rows = self.query(SQLExecutor.LEAST_HELD_ITEMS)
-        return SQLResult(header, rows)
+    def get_locations(self) -> LinkableSQLResult:
+        header = ("", "Location Name", "Address")
+        rows = self.query(SQLExecutor.LOCATION_QUERY)
+        return LinkableSQLResult(header, rows)
 
     def get_popular_genres(self) -> SQLResult:
         header = ("Genre", "Number of items")
         rows = self.query(SQLExecutor.POPULAR_GENRES)
         return SQLResult(header, rows)
     
-    def get_item_loan_history(self, item_id) -> SQLResult:
-        header = ("User", "Title", "Location", "Checkout", "Return", "Status")
-        rows = self.query(SQLExecutor.ITEM_LOAN_HISTORY.replace("{item_id}", str(item_id)))
-        return SQLResult(header, rows)
-
-    def get_item_hold_history(self, item_type_id) -> SQLResult:
-        header = ("User", "Title", "Location", "Created", "Status")
-        rows = self.query(SQLExecutor.ITEM_HOLD_HISTORY.replace("{item_type_id}", str(item_type_id)))
-        return SQLResult(header, rows)
-
-    def get_user_loan_history(self, user_id) -> SQLResult:
-        header = ("User", "Title", "Location", "Checkout", "Return", "Status")
-        rows = self.query(SQLExecutor.USER_LOAN_HISTORY.replace("{user_id}", str(user_id)))
-        return SQLResult(header, rows)
-
-    def get_user_hold_history(self, user_id) -> SQLResult:
-        header = ("User", "Title", "Location", "Created", "Status")
-        rows = self.query(SQLExecutor.USER_HOLD_HISTORY.replace("{user_id}", str(user_id)))
-        return SQLResult(header, rows)
-
     def get_location_info(self, location_id) -> Location:
         simple_data = self.query(f"SELECT location_name, address FROM Location WHERE location_id = {str(location_id)}")[0]
 
         items_data = self.query(SQLExecutor.LOCATION_ITEMS_QUERY.replace("{location_id}", str(location_id)))
         items_header = ("", "Title", "Author", "Type", "Copies Available")
 
+        most_held_item_data = self.query(SQLExecutor.LOCATION_MOST_HELD_ITEMS.replace("{location_id}", str(location_id)))
+        most_held_items_header = ("", "Title", "Author", "Type", "Holds")
+
         return Location(
             simple_data[0],
             simple_data[1],
-            LinkableSQLResult(items_header, items_data)
+            LinkableSQLResult(items_header, items_data),
+            LinkableSQLResult(most_held_items_header, most_held_item_data)
         )
 
     def get_user_info(self, user_id) -> User:

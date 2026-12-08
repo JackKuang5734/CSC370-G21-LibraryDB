@@ -1,10 +1,11 @@
 
 
 class Location:
-    def __init__(self, name : str, address : str, items):
+    def __init__(self, name : str, address : str, items, most_held_items):
         self.name = name
         self.address = address
         self.items = items
+        self.most_held_items = most_held_items
 
 class ItemType:
     def __init__(self, title : str, author : str, publisher : str, type : str, release_date : str, genres, collections, holds, copies):

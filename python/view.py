@@ -25,20 +25,11 @@ class MainView(QWidget):
         self.main_menu = Menu()
         self.main_menu.add_button("Back", self.back)
         self.main_menu.add_button("Users", self.display_users)
-        self.main_menu.add_button("Browse Location Items", self.display_items_at_location)
-        self.main_menu.add_button("Most Loaned Items", self.display_most_loaned_items)
-        self.main_menu.add_button("Least Loaned Items", self.display_least_loaned_items)
-        self.main_menu.add_button("Most Held Items", self.display_most_held_items)
-        self.main_menu.add_button("Least Held Items", self.display_least_held_items)
+        self.main_menu.add_button("Locations", self.display_locations)
+        
         self.main_menu.add_button("Popular Genres", self.display_popular_genres)
 
-        self.main_menu.add_button("Item Loans", self.display_item_loan_history)
-        self.main_menu.add_button("Item Holds", self.display_item_hold_history)
-        self.main_menu.add_button("User Loans", self.display_user_loan_history)
-        self.main_menu.add_button("User Holds", self.display_user_hold_history)
-
         self.stacked_widget = QStackedWidget()
-
 
         table_scroll_area = QScrollArea()
         self.table : Table = Table()
@@ -74,47 +65,15 @@ class MainView(QWidget):
         result = self.sql.get_users()
         result["Username"] = self.display_user
         self.display_general_data(result)
+    
+    def display_locations(self):
+        result = self.sql.get_locations()
+        result["Location Name"] = self.display_location
+        self.display_general_data(result)
         
     def display_popular_genres(self):
         self.display_general_data(self.sql.get_popular_genres())
-
-    def display_most_loaned_items(self):
-        self.display_general_data(self.sql.get_most_loaned_items())
-
-    def display_least_loaned_items(self):
-        self.display_general_data(self.sql.get_least_loaned_items())
-    
-    def display_most_held_items(self):
-        self.display_general_data(self.sql.get_most_held_items())
-
-    def display_least_held_items(self):
-        self.display_general_data(self.sql.get_least_held_items())
-        
-    def display_items_at_location(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_items_from_location(str(id))))
-
-    def display_item_loan_history(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_item_loan_history(str(id))))
-
-    def display_item_hold_history(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_item_hold_history(str(id))))
-
-    def display_user_loan_history(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_loan_history(str(id))))
-
-    def display_user_hold_history(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_hold_history(str(id))))
-
-    def display_user_holds(self):
-        self.display_search()
-        self.search_screen.set_on_search(lambda id: self.search_screen.table.display(self.sql.get_user_holds(id)))
-
-
+            
     def back(self):
         # If we are currently viewing a subtable, just go back to the previous screen, so we don't have to requery it
         if self.stacked_widget.currentIndex() == self.__class__.GENERAL_DATA and self.current_item is not None:
@@ -135,6 +94,7 @@ class MainView(QWidget):
         
         # Links:
         location_info.items["Title"] = self.display_item_type
+        location_info.most_held_items["Title"] = self.display_item_type
         
         self.location_screen.display_location(location_info)
         self.stacked_widget.setCurrentIndex(self.__class__.LOCATION)
