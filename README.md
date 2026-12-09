@@ -88,9 +88,10 @@ These steps are for Ubuntu. Commands that start with `sudo mysql` use your Linux
    sudo mysql csc370 < Sprint2_upd_tables.sql
    sudo mysql csc370 < Sprint2_ins_data.sql
    sudo mysql csc370 < Sprint2_ins_data_bulk_loan_holds.sql
+   sudo mysql csc370 < Sprint3_add_triggers.sql
 ```
 
-5. Check that it worked. You should see 10 tables (Genre, Item, ItemGenre, ItemType, Location, User, Loan, Hold, ItemCollection, ItemTypeCollection):
+5. Check that it worked. You should see 12 tables (Genre, Item, ItemGenre, ItemType, Location, User, Loan, Hold, LoanHistory, HoldHistory, ItemCollection, ItemTypeCollection,):
 ```
    sudo mysql csc370 -e "SHOW TABLES;"
 ```
@@ -129,5 +130,6 @@ Claude (Anthropic) was used to help update the README to match the schema script
 
 **Sprint 3**
 - AI was used to determine what is needed to fix durability that SQL can’t cover.
+- AI was used to create a SQL test script for trigger behaviour.
 
 The team reviewed and tested all AI-generated output.
