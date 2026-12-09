@@ -11,12 +11,12 @@ class Table(QWidget):
         
         grid_container = QFrame()
         grid_container.setObjectName("GridContainer")
-        grid_container.setStyleSheet("""
-            #GridContainer {
-                border: 2px solid #3b82f6;
-                border-radius: 6px;
-            }
-        """)
+        # grid_container.setStyleSheet("""
+        #     #GridContainer {
+        #         border: 2px solid #3b82f6;
+        #         border-radius: 6px;
+        #     }
+        # """)
         grid_container.setLayout(self.grid_layout)
         temp = QVBoxLayout()
         temp.addWidget(grid_container)
